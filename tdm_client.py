@@ -3,6 +3,7 @@ import time
 from pathlib import Path
 
 import requests
+from tdm_rate_limiter import limited_request
 
 from config import (
     TDM_TOKEN,
@@ -62,7 +63,7 @@ class TDMClient:
         }
 
         try:
-            response = self.session.post(
+            response = limited_request(self.session.post, 
                 url,
                 headers=self._json_headers(),
                 json=payload,
@@ -70,7 +71,7 @@ class TDMClient:
             )
 
             print("[TDM TEXT] STATUS:", response.status_code)
-            print("[TDM TEXT] RESPONSE:", response.text[:300])
+            pass  # Response body omitted from logs
 
             response.raise_for_status()
             return True
@@ -94,7 +95,7 @@ class TDMClient:
         )
 
         try:
-            response = self.session.post(
+            response = limited_request(self.session.post, 
                 url,
                 headers=self._json_headers(),
                 json={},
@@ -104,7 +105,7 @@ class TDMClient:
             print("[TDM GET UNREAD] STATUS:", response.status_code)
 
             if response.status_code != 200:
-                print("[TDM GET UNREAD] RESPONSE:", response.text[:500])
+                pass  # Response body omitted from logs
 
             response.raise_for_status()
 
@@ -139,7 +140,7 @@ class TDMClient:
         }
 
         try:
-            response = self.session.post(
+            response = limited_request(self.session.post, 
                 url,
                 headers=self._json_headers(),
                 json=payload,
@@ -149,7 +150,7 @@ class TDMClient:
             print("[TDM CONFIRM] STATUS:", response.status_code)
 
             if response.status_code != 200:
-                print("[TDM CONFIRM] RESPONSE:", response.text[:500])
+                pass  # Response body omitted from logs
 
             response.raise_for_status()
             return True
@@ -175,7 +176,7 @@ class TDMClient:
                 "file": (upload_filename, file_object, "image/jpeg")
             }
 
-            response = self.session.post(
+            response = limited_request(self.session.post, 
                 url,
                 headers=headers,
                 files=files,
@@ -183,7 +184,7 @@ class TDMClient:
             )
 
         print("[TDM UPLOAD] STATUS:", response.status_code)
-        print("[TDM UPLOAD] RESPONSE:", response.text[:300])
+        pass  # Response body omitted from logs
 
         response.raise_for_status()
         return response.json()
@@ -198,11 +199,11 @@ class TDMClient:
 
         original = upload_result.get("original")
         if not original:
-            raise RuntimeError(f"В upload-ответе нет поля original: {upload_result}")
+            raise RuntimeError("В upload-ответе нет поля original")
 
         resource = original.get("resource")
         if not resource:
-            raise RuntimeError(f"В upload-ответе нет поля original.resource: {upload_result}")
+            raise RuntimeError("В upload-ответе нет поля original.resource")
 
         url = (
             f"{self.api_base}/botapi/v1/messages/sendImage/"
@@ -227,7 +228,7 @@ class TDMClient:
             "message": message,
         }
 
-        response = self.session.post(
+        response = limited_request(self.session.post, 
             url,
             headers=self._json_headers(),
             json=payload,
@@ -235,7 +236,7 @@ class TDMClient:
         )
 
         print("[TDM SEND IMAGE] STATUS:", response.status_code)
-        print("[TDM SEND IMAGE] RESPONSE:", response.text[:300])
+        pass  # Response body omitted from logs
 
         response.raise_for_status()
 

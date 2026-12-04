@@ -430,61 +430,31 @@ def main() -> None:
 
     servo_controller = ServoController()
     servo_command_thread = None
-    
+    servo_command_listener = None
+
     if SERVO_ENABLED:
         try:
             servo_controller.open()
             print("[SERVO] PCA9685 initialized")
-    
         except Exception as error:
             print("[SERVO START ERROR]", error)
-            print(
-                "[SERVO] PCA9685 не подключена, "
-                "но обработчик команд будет запущен."
-            )
-    
-        try:
-            servo_command_listener = TDMServoCommandListener(
-                tdm_client=tdm_client,
-                servo_controller=servo_controller,
-                poll_interval_seconds=5,
-            )
-    
-            servo_command_thread = threading.Thread(
-                target=servo_command_listener.run_forever,
-                args=(stop_event,),
-                daemon=True,
-                name="tdm-servo-commands",
-            )
-    
-            servo_command_thread.start()
-    
-            print("[SERVO] TDM command listener started")
-    
-        except Exception as error:
-            print("[SERVO LISTENER ERROR]", error)
-    
+        servo_command_listener = TDMServoCommandListener(
+            tdm_client=tdm_client,
+            servo_controller=servo_controller,
+            poll_interval_seconds=5,
+        )
     else:
         print("[SERVO] Disabled")
 
-    # ==========================================
-    # TDM VOICE AND COMMAND DISPATCHER
-    # ==========================================
-
     from tdm_command_dispatcher import TDMCommandDispatcher
-
-    dispatcher = TDMCommandDispatcher()
-
-    threading.Thread(
+    dispatcher = TDMCommandDispatcher(servo_listener=servo_command_listener)
+    servo_command_thread = threading.Thread(
         target=dispatcher.run_forever,
         args=(stop_event,),
         daemon=True,
-        name="tdm-commands"
-    ).start()
-
-    # ==========================================
-    # CPU TEMPERATURE MONITORING
-    # ==========================================
+        name="tdm-commands",
+    )
+    servo_command_thread.start()
 
     last_temp_sample_time = 0.0
     temp_sample_interval = 30
