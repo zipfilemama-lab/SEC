@@ -467,7 +467,24 @@ def main() -> None:
     else:
         print("[SERVO] Disabled")
 
-    
+    # ==========================================
+    # TDM VOICE AND COMMAND DISPATCHER
+    # ==========================================
+
+    from tdm_command_dispatcher import TDMCommandDispatcher
+
+    dispatcher = TDMCommandDispatcher()
+
+    threading.Thread(
+        target=dispatcher.run_forever,
+        args=(stop_event,),
+        daemon=True,
+        name="tdm-commands"
+    ).start()
+
+    # ==========================================
+    # CPU TEMPERATURE MONITORING
+    # ==========================================
 
     last_temp_sample_time = 0.0
     temp_sample_interval = 30
