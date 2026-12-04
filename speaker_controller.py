@@ -58,7 +58,22 @@ class SpeakerController:
                     subprocess.run([str(self.bin),'--model',str(self.model),'--output_file',wav], input=text+'\n', text=True, check=True, timeout=60)
                     if self.closed.is_set() or time.time() > deadline:
                         continue
-                    subprocess.run(['paplay','--device='+self.sink,'--volume='+str(round(65536*self.volume/100)),wav], check=True, timeout=120)
+
+                    subprocess.run(
+                        [
+                            'paplay',
+                            '--device=bluez_output.FC_58_FA_2B_5E_93.1',
+                            '--volume=' + str(round(65536 * self.volume / 100)),
+                            wav
+                        ],
+                        check=True,
+                        timeout=120
+                    )
+
+                
+
+
+                
                 self.reply('Аудио воспроизведено через HDMI.')
             except Exception as exc:
                 print('[SPEAKER ERROR]', exc)
