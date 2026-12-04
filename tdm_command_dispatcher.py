@@ -7,30 +7,30 @@ from pathlib import Path
 
 import requests
 import sseclient
-from config import SERVO_ENABLED, DATA_DIR, get_env_bool
+from config import DATA_DIR, get_env_bool
 from tdm_client import TDMClient
-from tdm_servo_commands import TDMServoCommandListener
 from tdm_speaker_commands import TDMSpeakerCommands
 from speaker_controller import SpeakerController
 
 
 class TDMCommandDispatcher:
-    def __init__(self, servo_controller):
+    def __init__(self, servo_listener=None):
         self.client = TDMClient()
         self.reply_client = TDMClient()
         self.reply_lock = threading.Lock()
-        self.servo = TDMServoCommandListener(self.reply_client, servo_controller)
+        self.servo = servo_listener
         # Servo callbacks and speech callbacks may both send replies.
-        self.servo.safe_send_text = self.reply
+        if self.servo is not None:
+            self.servo.safe_send_text = self.reply
         self.speaker = None
         if get_env_bool('SPEAKER_ENABLED', False):
             try:
-                self.speaker = SpeakerController()
+                self.speaker = SpeakerController(self.reply)
             except Exception as exc:
                 print('[SPEAKER INIT ERROR]', exc)
         self.speech = TDMSpeakerCommands(self.speaker, self.reply)
         self.url = os.getenv('TDM_SSE_BASE', 'https://pusher.tdm.mos.ru').rstrip('/') + '/api/v2/events/bot'
-        self.db_path = Path(DATA_DIR) / 'tdm_command_ids.sqlite3'
+        self.db_path = Path(DATA_DIR) / 'tdm_voice_clean_ids.sqlite3'
 
     def reply(self, text):
         with self.reply_lock:
@@ -88,7 +88,7 @@ class TDMCommandDispatcher:
                              (self.client.workspace_id, self.client.group_id, mid))
             db.commit()
             if cur.rowcount and sender not in (0, -100, bot_id) and not msg.get('deleted'):
-                if not self.speech.handle(msg) and SERVO_ENABLED:
+                if not self.speech.handle(msg) and self.servo is not None:
                     self.servo.handle_message(msg)
             if not self.client.confirm_messages(mid):
                 raise RuntimeError('TDM не подтвердил сообщение; переподключение SSE')
